@@ -48,6 +48,7 @@ func (p NosuParser) GetLatestNews() (*models.News, error) {
 	}
 
 	return &models.News{
+		Source: p.Name(),
 		Title: title,
 		Date:  date,
 		Link:  link,

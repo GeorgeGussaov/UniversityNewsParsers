@@ -28,7 +28,7 @@ func (p SkgmiParser) GetLatestNews() (*models.News, error) {
 		return nil, err
 	}
 
-	item := doc.Find(".news-card__title").First()
+	item := doc.Find(".news-card__inner").First()
 
 	if item.Length() == 0 {
 		return nil, fmt.Errorf("news item not found")
@@ -40,7 +40,7 @@ func (p SkgmiParser) GetLatestNews() (*models.News, error) {
 	}
 
 	title := item.Find("a").Text()
-	date := item.Find(".news-card__date news-card__date--sm").First().Text()
+	date := item.Find(".news-card__date").Text()
 
 	text, err := p.parseNews(link)
 	if err != nil {
@@ -48,6 +48,7 @@ func (p SkgmiParser) GetLatestNews() (*models.News, error) {
 	}
 
 	return &models.News{
+		Source: p.Name(),
 		Title: title,
 		Date:  date,
 		Link:  link,

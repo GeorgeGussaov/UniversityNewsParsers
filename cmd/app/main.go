@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"net"
 	"os"
 	"os/signal"
 	"parsers/internal/models"
@@ -11,6 +12,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/segmentio/kafka-go"
 )
 
 type Parser interface {
@@ -32,11 +35,33 @@ func main() {
 	var wg sync.WaitGroup
 	ctx, cancel := context.WithCancel(context.Background())
 
+	broker := os.Getenv("KAFKA_BROKER")
+
+	conn, err := kafka.Dial("tcp", "kafka:9092")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer conn.Close()
+
+	conn.CreateTopics(kafka.TopicConfig{
+		Topic:             "news",
+		NumPartitions:     1,
+		ReplicationFactor: 1,
+	})
+
+	kafkaWriter := &kafka.Writer{
+		Addr:     kafka.TCP(broker),
+		Topic:    "news",
+		Balancer: &kafka.LeastBytes{},
+	}
+
+	waitForKafka(broker)
+
 	// worker
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		watcher.Worker(newsChan)
+		watcher.Worker(newsChan, kafkaWriter)
 	}()
 
 	// watchers
@@ -64,4 +89,17 @@ func main() {
 	close(newsChan)
 
 	wg.Wait()
+}
+
+func waitForKafka(broker string) {
+	for {
+		conn, err := net.Dial("tcp", broker)
+		if err == nil {
+			conn.Close()
+			log.Println("Kafka is ready")
+			return
+		}
+		log.Println("Waiting for Kafka...")
+		time.Sleep(2 * time.Second)
+	}
 }

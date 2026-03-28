@@ -52,6 +52,7 @@ func (p SogmaParser) GetLatestNews() (*models.News, error) {
 	}
 
 	return &models.News{
+		Source: p.Name(),
 		Title: title,
 		Date:  date,
 		Link:  link,

@@ -2,10 +2,13 @@ package watcher
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"time"
 
 	"parsers/internal/models"
+
+	"github.com/segmentio/kafka-go"
 )
 
 type Parser interface {
@@ -64,9 +67,21 @@ func Watch(ctx context.Context, p Parser, interval time.Duration, out chan<- mod
 		time.Sleep(interval)
 	}
 }
-func Worker(in <-chan models.News) {
+func Worker(in <-chan models.News, kafkaWriter *kafka.Writer) {
 
 	for news := range in {
+		err := kafkaWriter.WriteMessages(context.Background(),
+			kafka.Message{
+				Key:   []byte(news.Source),
+				Value: []byte(formatNews(news)),
+			},
+		)
+		if err != nil {
+			log.Println("kafka error:", err)
+			continue
+		}
+
+		log.Println("Отправлено в Kafka:", news.Title)
 
 		log.Println("==== НОВОСТЬ ====")
 		log.Println("Источник:", news.Link)
@@ -74,4 +89,9 @@ func Worker(in <-chan models.News) {
 		log.Println("Текст:", news.Text)
 		log.Println()
 	}
+}
+
+func formatNews(news models.News) string {
+	data, _ := json.Marshal(news)
+	return string(data)
 }

@@ -12,7 +12,7 @@ import (
 type GgauParser struct{}
 
 func (p GgauParser) Name() string {
-	return "nosu"
+	return "ggau"
 }
 
 func (p GgauParser) GetLatestNews() (*models.News, error) {
@@ -48,6 +48,7 @@ func (p GgauParser) GetLatestNews() (*models.News, error) {
 	}
 
 	return &models.News{
+		Source: p.Name(),
 		Title: title,
 		Date:  date,
 		Link:  link,
