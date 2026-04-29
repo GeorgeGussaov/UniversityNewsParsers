@@ -12,7 +12,7 @@ import (
 type NosuParser struct{}
 
 func (p NosuParser) Name() string {
-	return "nosu"
+	return "СОГУ"
 }
 
 func (p NosuParser) GetLatestNews() (*models.News, error) {
@@ -42,7 +42,7 @@ func (p NosuParser) GetLatestNews() (*models.News, error) {
 	title := item.Find(".title a").Text()
 	date := item.Find(".date").Text()
 
-	text, err := p.parseNews(link)
+	text, hrefs, err := p.parseNews(link)
 	if err != nil {
 		return nil, err
 	}
@@ -53,20 +53,21 @@ func (p NosuParser) GetLatestNews() (*models.News, error) {
 		Date:  date,
 		Link:  link,
 		Text:  text,
+		ImagesLinks: hrefs,
 	}, nil
 }
 
-func (p NosuParser) parseNews(link string) (string, error) {
+func (p NosuParser) parseNews(link string) (string, []string, error) {
 
 	resp, err := http.Get(link)
 	if err != nil {
-		return "", err
+		return "",nil, err
 	}
 	defer resp.Body.Close()
 
 	doc, err := goquery.NewDocumentFromReader(resp.Body)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
 	var text string
@@ -79,6 +80,14 @@ func (p NosuParser) parseNews(link string) (string, error) {
 
 		text += s.Text() + "\n"
 	})
+	var hrefs []string = []string{}
+	doc.Find("a.thumbnail").Each(func(i int, s *goquery.Selection) {
+		img, exists := s.Attr("href")
+		if exists {
+			hrefs = append(hrefs, img)
+		}
+	})
 
-	return text, nil
+
+	return text,hrefs, nil
 }

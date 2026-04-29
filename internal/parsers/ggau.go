@@ -12,7 +12,7 @@ import (
 type GgauParser struct{}
 
 func (p GgauParser) Name() string {
-	return "ggau"
+	return "ГГАУ"
 }
 
 func (p GgauParser) GetLatestNews() (*models.News, error) {
@@ -42,7 +42,7 @@ func (p GgauParser) GetLatestNews() (*models.News, error) {
 	title := item.Find(".nm-title").Text()
 	date := item.Find(".nm-date").Text()
 
-	text, err := p.parseNews(link)
+	text, imgsLinks, err := p.parseNews(link)
 	if err != nil {
 		return nil, err
 	}
@@ -53,28 +53,35 @@ func (p GgauParser) GetLatestNews() (*models.News, error) {
 		Date:  date,
 		Link:  link,
 		Text:  text,
+		ImagesLinks: imgsLinks,
 	}, nil
 }
 
-func (p GgauParser) parseNews(link string) (string, error) {
+func (p GgauParser) parseNews(link string) (string, []string, error) {
 
 	resp, err := http.Get(link)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	defer resp.Body.Close()
 
 	doc, err := goquery.NewDocumentFromReader(resp.Body)
 	if err != nil {
-		return "", err
+		return "",nil, err
 	}
 
 	var text string
 
 	doc.Find(".component p").Each(func(i int, s *goquery.Selection) {
-
 		text += s.Text() + "\n"
 	})
+	var hrefs []string
+	doc.Find(".pg-wrapper a").Each(func(i int, s *goquery.Selection) {
+		img, exists := s.Attr("href")
+		if exists {
+			hrefs = append(hrefs, img)
+		}
+	})
 
-	return text, nil
+	return text, hrefs, nil
 }

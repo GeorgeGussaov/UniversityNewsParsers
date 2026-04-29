@@ -14,7 +14,7 @@ import (
 type SogmaParser struct{}
 
 func (p SogmaParser) Name() string {
-	return "sogma"
+	return "СОГМА"
 }
 
 func (p SogmaParser) GetLatestNews() (*models.News, error) {
@@ -74,9 +74,16 @@ func (p SogmaParser) parseNews(link string) (string, error) {
 	}
 
 	var text string
-
 	doc.Find(".content_body p").Each(func(i int, s *goquery.Selection) {
 		text += s.Text() + "\n"
+	})
+	var hrefs []string
+	doc.Find(".attach_image_wrapper img").Each(func(i int, s *goquery.Selection) {
+		img, exists := s.Attr("src")
+		img = "https://sogma.ru"+img
+		if exists {
+			hrefs = append(hrefs, img)
+		}
 	})
 
 	return text, nil

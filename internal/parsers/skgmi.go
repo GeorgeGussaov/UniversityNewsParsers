@@ -12,7 +12,7 @@ import (
 type SkgmiParser struct{}
 
 func (p SkgmiParser) Name() string {
-	return "skgmi"
+	return "СКГМИ"
 }
 
 func (p SkgmiParser) GetLatestNews() (*models.News, error) {
@@ -42,7 +42,7 @@ func (p SkgmiParser) GetLatestNews() (*models.News, error) {
 	title := item.Find("a").Text()
 	date := item.Find(".news-card__date").Text()
 
-	text, err := p.parseNews(link)
+	text, imgsLinks, err := p.parseNews(link)
 	if err != nil {
 		return nil, err
 	}
@@ -53,27 +53,38 @@ func (p SkgmiParser) GetLatestNews() (*models.News, error) {
 		Date:  date,
 		Link:  link,
 		Text:  text,
+		ImagesLinks: imgsLinks,
 	}, nil
 }
 
-func (p SkgmiParser) parseNews(link string) (string, error) {
+func (p SkgmiParser) parseNews(link string) (string, []string, error) {
 
 	resp, err := http.Get(link)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	defer resp.Body.Close()
 
 	doc, err := goquery.NewDocumentFromReader(resp.Body)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
 	var text string
 
-	doc.Find(".edn_article p").Each(func(i int, p *goquery.Selection) {
-		text += p.Text() + "\n"
+	var hrefs []string
+
+	doc.Find(".edn_article p").Each(func(i int, s *goquery.Selection) {
+		text += s.Text() + "\n"
 	})
 
-	return text, nil
+	doc.Find(".edn_article_gallery a").Each(func(i int, s *goquery.Selection) {
+		img, exists := s.Attr("href")
+		img = "https://skgmi-gtu.ru"+img
+		if exists {
+			hrefs = append(hrefs, img)
+		}
+	})
+
+	return text, hrefs, nil
 }
