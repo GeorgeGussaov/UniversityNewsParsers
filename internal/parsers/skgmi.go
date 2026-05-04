@@ -3,6 +3,8 @@ package parsers
 import (
 	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
 
 	"parsers/internal/models"
 
@@ -87,4 +89,16 @@ func (p SkgmiParser) parseNews(link string) (string, []string, error) {
 	})
 
 	return text, hrefs, nil
+}
+//ГМИ дважды иногда одну и ту же новость под разными ссылками выдает. С www и без, так что всё меняем на без www
+func formatMarkdownLink(rawURL string) (string, error) {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return "", err
+	}
+
+	displayHost := strings.TrimPrefix(u.Host, "www.")
+	displayURL := displayHost + u.RequestURI()
+
+	return fmt.Sprintf("[%s](%s)", displayURL, rawURL), nil
 }

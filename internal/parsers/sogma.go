@@ -46,7 +46,7 @@ func (p SogmaParser) GetLatestNews() (*models.News, error) {
 	title := item.Text()
 	date := time.Now().Format("02.01.2006")	//у них на сайте время бывает в формате "сегодня в 12:01", поэтому тупо берем сегодняшнее число
 
-	text, err := p.parseNews(link)
+	text, imgLinks, err := p.parseNews(link)
 	if err != nil {
 		return nil, err
 	}
@@ -57,20 +57,21 @@ func (p SogmaParser) GetLatestNews() (*models.News, error) {
 		Date:  date,
 		Link:  link,
 		Text:  text,
+		ImagesLinks: imgLinks,
 	}, nil
 }
 
-func (p SogmaParser) parseNews(link string) (string, error) {
+func (p SogmaParser) parseNews(link string) (string, []string,error) {
 
 	resp, err := http.Get(link)
 	if err != nil {
-		return "", err
+		return "", nil,err
 	}
 	defer resp.Body.Close()
 
 	doc, err := goquery.NewDocumentFromReader(resp.Body)
 	if err != nil {
-		return "", err
+		return "", nil,err
 	}
 
 	var text string
@@ -86,5 +87,5 @@ func (p SogmaParser) parseNews(link string) (string, error) {
 		}
 	})
 
-	return text, nil
+	return text, hrefs, nil
 }
