@@ -30,6 +30,7 @@ func main() {
 		parsers.SkgmiParser{},
 		parsers.SogmaParser{},
 		parsers.GgauParser{},
+		parsers.TestParser{},
 	}
 
 	var wg sync.WaitGroup
@@ -72,7 +73,7 @@ func main() {
 		go func(p Parser) {
 			defer wg.Done()
 
-			watcher.Watch(ctx, p, time.Minute, newsChan)
+			watcher.Watch(ctx, p, 10 * time.Second, newsChan)
 
 		}(p)
 	}

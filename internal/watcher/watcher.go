@@ -16,28 +16,6 @@ type Parser interface {
 	GetLatestNews() (*models.News, error)
 }
 
-// func Watch(p Parser, interval time.Duration, out chan<- models.News) {
-
-// 	var lastLink string
-
-// 	for {
-
-// 		news, err := p.GetLatestNews()
-// 		if err != nil {
-// 			log.Println(p.Name(), err)
-// 			time.Sleep(interval)
-// 			continue
-// 		}
-
-// 		if news.Link != lastLink {
-// 			lastLink = news.Link
-
-// 			out <- *news
-// 		}
-
-// 		time.Sleep(interval)
-// 	}
-// }
 func Watch(ctx context.Context, p Parser, interval time.Duration, out chan<- models.News) {
 
 	var lastLink string
@@ -67,6 +45,7 @@ func Watch(ctx context.Context, p Parser, interval time.Duration, out chan<- mod
 		time.Sleep(interval)
 	}
 }
+
 func Worker(in <-chan models.News, kafkaWriter *kafka.Writer) {
 
 	for news := range in {
